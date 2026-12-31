@@ -83,6 +83,8 @@ privacy:
 notifications:
   notifiers:
     - {id: ntfy, kind: ntfy, url: "https://ntfy.example.invalid/home-observatory", token_file: /run/secrets/ntfy_token}
+    # Discord: the webhook URL is the credential, so it lives in the file, not here.
+    # - {id: discord, kind: discord, token_file: /run/secrets/discord_webhook_url}
   routes:
     - {notifier: ntfy, min_severity: warning, send_recovery: true}
 

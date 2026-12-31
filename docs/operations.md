@@ -35,6 +35,7 @@ with 2.1.x hashes on a 2.0.20 broker).
 | `api_tokens` | `operator=<≥24 chars>` and `viewer=<≥24 chars>` lines |
 | `mqtt_server` | the server's broker password only |
 | `echo_keys` | `node-01=<hex, ≥16 bytes>` per node (same key provisioned to the node) |
+| `discord_webhook_url` (only with a `discord` notifier) | one line: the channel webhook URL, used as `token_file`; anyone holding it can post to the channel |
 | node secrets (provisioning only, never on the server) | JSON: `common` (wifi_ssid, wifi_psk, site, mqtt_host, mqtt_port, echo_port) + `nodes.{id}` (mqtt_user, mqtt_pass, echo_key) |
 
 Secrets are never passed on command lines, never logged, never returned by the API.
@@ -94,6 +95,6 @@ Moving a node to a new broker: provision again with the new `mqtt_host`.
 | OPNsense API unavailable | adapter returns `Forbidden` / `NotAvailable` | least-privilege key with read access to the named endpoints | data shows, not unknown |
 | Storage pressure | `/metrics` `ho_db_bytes`, log "above 90% of budget" | retention trims raw data; raise `retention.max_db_mb` or shorten `raw_days` | size stable |
 | HA stale state | availability topics `offline` | HA restart republishes discovery on `homeassistant/status online` | entities available |
-| Notification not delivered | `/api/v1/outbox` status/attempts/last_error | fix endpoint/token; transient errors retry with backoff up to 12 attempts | status `sent` |
+| Notification not delivered | `/api/v1/outbox` status/attempts/last_error | fix endpoint/token (for `discord`, the webhook URL in `token_file`); transient errors retry with backoff up to 12 attempts | status `sent` |
 | Healthcheck unhealthy | `docker compose ps` | `OBS_HEALTH_ADDR/PORT` must match `server.bind` | `healthy` |
 | OTA rollback | — | OTA not supported on ESP8266 profile; reflash over USB | `fw_version` in capabilities |

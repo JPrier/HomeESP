@@ -562,6 +562,9 @@ pub enum Severity {
 pub enum NotifierKind {
     Ntfy,
     Webhook,
+    /// Discord channel webhook. The webhook URL is itself the credential, so it is
+    /// read from `token_file`; `url` must be empty.
+    Discord,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -570,6 +573,8 @@ pub struct NotifierConf {
     pub id: String,
     pub kind: NotifierKind,
     /// Must be https unless `allow_plain_http_lan` is set for a LAN endpoint.
+    /// Unused (and must be empty) for `discord`.
+    #[serde(default)]
     pub url: String,
     #[serde(default)]
     pub token_file: Option<String>,
@@ -1133,6 +1138,21 @@ impl SiteConfig {
         );
         for n in &self.notifications.notifiers {
             let at = format!("notifications.notifiers.{}.url", n.id);
+            if n.kind == NotifierKind::Discord {
+                if !n.url.is_empty() {
+                    v.push(
+                        at,
+                        "must be empty for discord: put the webhook URL in token_file",
+                    );
+                }
+                if n.token_file.is_none() {
+                    v.push(
+                        format!("notifications.notifiers.{}.token_file", n.id),
+                        "is required for discord (a file holding the webhook URL)",
+                    );
+                }
+                continue;
+            }
             if n.url.starts_with("https://") {
                 continue;
             }
@@ -1493,6 +1513,19 @@ probe_targets:
             "{SAMPLE}notifications:\n  notifiers: [{{id: n, kind: ntfy, url: 'http://x'}}]\n"
         );
         assert!(issues(&y).iter().any(|x| x.message.contains("https")));
+    }
+
+    #[test]
+    fn discord_webhook_url_must_come_from_a_file() {
+        let with = |n: &str| format!("{SAMPLE}notifications:\n  notifiers: [{{{n}}}]\n");
+        let ok = with("id: d, kind: discord, token_file: /run/secrets/d");
+        assert!(!issues(&ok).iter().any(|x| x.path.contains("notifications")));
+        let inline = with("id: d, kind: discord, url: 'https://x/y', token_file: /f");
+        assert!(issues(&inline).iter().any(|x| x.path.ends_with("d.url")));
+        let missing = with("id: d, kind: discord");
+        assert!(issues(&missing)
+            .iter()
+            .any(|x| x.path.ends_with("d.token_file")));
     }
 
     #[test]
